@@ -68,15 +68,13 @@ const componentsBlock = `
         </receiver>
 `;
 
-if (!manifest.includes("android.permission.USE_EXACT_ALARM")) {
-  manifest = manifest.replace("<application", `${permissionsBlock}
-    <application`);
+if (!manifest.includes('android.permission.USE_EXACT_ALARM')) {
+  manifest = manifest.replace('<application', `${permissionsBlock}\n    <application`);
   console.log("Injected permissions into AndroidManifest.xml");
 }
 
-if (!manifest.includes("android:name=".AlarmRingingActivity"")) {
-  manifest = manifest.replace("</application>", `${componentsBlock}
-    </application>`);
+if (!manifest.includes('android:name=".AlarmRingingActivity"')) {
+  manifest = manifest.replace('</application>', `${componentsBlock}\n    </application>`);
   console.log("Injected receivers, service, and ringing activity into AndroidManifest.xml");
 }
 

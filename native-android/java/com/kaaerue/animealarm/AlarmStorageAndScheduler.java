@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -138,7 +139,12 @@ public class AlarmStorageAndScheduler {
         long triggerAtMillis = System.currentTimeMillis() + (minutes * 60L * 1000L);
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(triggerAtMillis);
-        String timeStr = String.format("%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
+        String timeStr = String.format(
+                Locale.US,
+                "%02d:%02d",
+                cal.get(Calendar.HOUR_OF_DAY),
+                cal.get(Calendar.MINUTE)
+        );
 
         scheduleAtTimestamp(
                 ctx,

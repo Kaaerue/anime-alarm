@@ -8,9 +8,9 @@ Aplikasi alarm anime kustom dengan dukungan **`AlarmManager.setAlarmClock()` nat
 - **Audio & Avatar Kustom:** File MP3/WAV/OGG dan gambar karakter disimpan langsung ke penyimpanan internal aplikasi Android.
 
 ## Cara Update & Build APK di GitHub Actions
-1. Ekstrak seluruh isi `anime-alarm-native.zip` menimpa folder proyekmu.
+1. Ekstrak seluruh isi `anime-alarm-fixed.zip` menimpa folder proyekmu.
 2. Push ke branch `main`:
    ```bash
-   git add . && git commit -m "Add native Android AlarmManager support" && git push -u origin main
+   git add . && git commit -m "Fix syntax errors and update GitHub Actions workflow" && git push -u origin main
    ```
 3. Buka tab **Actions** di GitHub dan unduh artifact **`Anime-Alarm-Native-Debug-APK`**.

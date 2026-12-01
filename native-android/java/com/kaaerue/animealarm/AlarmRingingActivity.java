@@ -47,12 +47,22 @@ public class AlarmRingingActivity extends AppCompatActivity {
             );
         }
 
-        Intent intent = getIntent();
-        String alarmId = intent.getStringExtra("alarmId");
-        String time = intent.getStringExtra("time");
-        String label = intent.getStringExtra("label");
-        String charName = intent.getStringExtra("charName");
-        String charQuote = intent.getStringExtra("charQuote");
+        renderFromIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        renderFromIntent(intent);
+    }
+
+    private void renderFromIntent(Intent intent) {
+        String alarmId = intent != null ? intent.getStringExtra("alarmId") : null;
+        String time = intent != null ? intent.getStringExtra("time") : null;
+        String label = intent != null ? intent.getStringExtra("label") : null;
+        String charName = intent != null ? intent.getStringExtra("charName") : null;
+        String charQuote = intent != null ? intent.getStringExtra("charQuote") : null;
 
         if (alarmId == null) alarmId = "default";
         if (time == null) time = "00:00";
@@ -147,7 +157,7 @@ public class AlarmRingingActivity extends AppCompatActivity {
 
         // Dialog Karakter
         TextView quoteView = new TextView(this);
-        quoteView.setText(""" + charQuote + """);
+        quoteView.setText("\"" + charQuote + "\"");
         quoteView.setTextColor(textMuted);
         quoteView.setTextSize(15f);
         quoteView.setTypeface(null, Typeface.ITALIC);
@@ -212,6 +222,10 @@ public class AlarmRingingActivity extends AppCompatActivity {
         snoozeBtn.setOnClickListener(v -> {
             Intent snoozeIntent = new Intent(this, AlarmRingingService.class);
             snoozeIntent.setAction(AlarmRingingService.ACTION_SNOOZE);
+            snoozeIntent.putExtra("alarmId", alarmId);
+            snoozeIntent.putExtra("label", label);
+            snoozeIntent.putExtra("charName", charName);
+            snoozeIntent.putExtra("charQuote", charQuote);
             startService(snoozeIntent);
             finish();
         });

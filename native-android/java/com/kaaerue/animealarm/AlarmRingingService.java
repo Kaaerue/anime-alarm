@@ -54,12 +54,17 @@ public class AlarmRingingService extends Service {
         }
 
         if (ACTION_SNOOZE.equals(action)) {
+            String snoozeId = intent.getStringExtra("alarmId");
+            String snoozeLabel = intent.getStringExtra("label");
+            String snoozeCharName = intent.getStringExtra("charName");
+            String snoozeCharQuote = intent.getStringExtra("charQuote");
+
             AlarmStorageAndScheduler.scheduleSnooze(
                     this,
-                    currentAlarmId,
-                    currentLabel,
-                    currentCharName,
-                    currentCharQuote,
+                    snoozeId != null ? snoozeId : currentAlarmId,
+                    snoozeLabel != null ? snoozeLabel : currentLabel,
+                    snoozeCharName != null ? snoozeCharName : currentCharName,
+                    snoozeCharQuote != null ? snoozeCharQuote : currentCharQuote,
                     5
             );
             stopAlarmAndSelf();
@@ -122,6 +127,10 @@ public class AlarmRingingService extends Service {
 
         Intent snoozeIntent = new Intent(this, AlarmRingingService.class);
         snoozeIntent.setAction(ACTION_SNOOZE);
+        snoozeIntent.putExtra("alarmId", currentAlarmId);
+        snoozeIntent.putExtra("label", label);
+        snoozeIntent.putExtra("charName", charName);
+        snoozeIntent.putExtra("charQuote", charQuote);
         PendingIntent snoozePending = PendingIntent.getService(
                 this,
                 103,
@@ -132,7 +141,7 @@ public class AlarmRingingService extends Service {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(time + " • " + charName)
-                .setContentText(label + " — "" + charQuote + """)
+                .setContentText(label + " — \"" + charQuote + "\"")
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

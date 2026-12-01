@@ -1,6 +1,6 @@
 {
   "name": "anime-alarm",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Anime Alarm Custom with Native Android AlarmManager",
   "private": true,
   "scripts": {
