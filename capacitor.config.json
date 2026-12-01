@@ -1,0 +1,8 @@
+{
+  "appId": "com.kaaerue.animealarm",
+  "appName": "Anime Alarm",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anime Alarm Custom</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="sakura">
+  <div class="app-container">
+    <header class="top-bar">
+      <div>
+        <h1>Anime Alarm</h1>
+        <p class="subtitle">Atur jadwal & suara karakter favoritmu</p>
+      </div>
+      <div class="header-actions">
+        <select id="themeSelect" aria-label="Pilih Tema">
+          <option value="sakura">Tema: Sakura</option>
+          <option value="cyber">Tema: Cyber Night</option>
+          <option value="violet">Tema: Midnight Violet</option>
+        </select>
+        <button id="unlockAudioBtn" class="btn btn-secondary" title="Klik sekali agar aplikasi mengizinkan suara otomatis">
+          Aktifkan Suara
+        </button>
+      </div>
+    </header>
+
+    <section class="clock-card">
+      <div id="liveClock" class="live-clock">00:00:00</div>
+      <div id="liveDate" class="live-date">Memuat tanggal...</div>
+      <div id="audioStatus" class="audio-status warning">
+        Klik "Aktifkan Suara" sekali setelah membuka aplikasi agar alarm berbunyi otomatis.
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <h2>Daftar Alarm</h2>
+      <button id="openModalBtn" class="btn btn-primary">+ Tambah Alarm</button>
+    </section>
+
+    <main id="alarmList" class="alarm-list">
+      <!-- Daftar alarm dirender di sini -->
+    </main>
+  </div>
+
+  <!-- Modal Tambah / Edit Alarm -->
+  <div id="alarmModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Tambah Alarm Baru</h3>
+        <button id="closeModalBtn" class="icon-btn" aria-label="Tutup">&times;</button>
+      </div>
+
+      <form id="alarmForm">
+        <input type="hidden" id="alarmId" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="alarmTime">Waktu Alarm</label>
+            <input type="time" id="alarmTime" required />
+          </div>
+          <div class="form-group">
+            <label for="alarmLabel">Label Alarm</label>
+            <input type="text" id="alarmLabel" placeholder="Contoh: Bangun Kuliah" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="charName">Nama Karakter</label>
+            <input type="text" id="charName" placeholder="Contoh: Lena / Mai" value="Assistant" />
+          </div>
+          <div class="form-group">
+            <label for="charQuote">Dialog Saat Berbunyi</label>
+            <input type="text" id="charQuote" placeholder="Contoh: Sudah pagi! Cepat bangun!" value="Waktunya bangun! Jangan sampai telat!" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Ulangi Pada Hari (Kosongkan untuk sekali jalan)</label>
+          <div class="days-picker" id="daysPicker">
+            <label><input type="checkbox" value="1" /><span>Sen</span></label>
+            <label><input type="checkbox" value="2" /><span>Sel</span></label>
+            <label><input type="checkbox" value="3" /><span>Rab</span></label>
+            <label><input type="checkbox" value="4" /><span>Kam</span></label>
+            <label><input type="checkbox" value="5" /><span>Jum</span></label>
+            <label><input type="checkbox" value="6" /><span>Sab</span></label>
+            <label><input type="checkbox" value="0" /><span>Min</span></label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="audioFile">File Audio Alarm (MP3 / WAV / OGG - Opsional)</label>
+          <input type="file" id="audioFile" accept="audio/*" />
+          <small id="currentAudioName" class="file-hint">Default: Nada dering melodi bawaan</small>
+        </div>
+
+        <div class="form-group">
+          <label for="imageFile">Gambar Karakter / Avatar (JPG / PNG / WEBP - Opsional)</label>
+          <input type="file" id="imageFile" accept="image/*" />
+          <small id="currentImageName" class="file-hint">Default: Avatar ikon bawaan</small>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="previewSoundBtn" class="btn btn-secondary">Tes Suara</button>
+          <button type="submit" class="btn btn-primary">Simpan Alarm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Layar Penuh Saat Alarm Berbunyi -->
+  <div id="ringingOverlay" class="ringing-overlay hidden">
+    <div class="ringing-card">
+      <div class="avatar-ring">
+        <img id="ringingAvatar" src="" alt="Karakter Alarm" />
+      </div>
+      <span id="ringingCharName" class="char-badge">Karakter</span>
+      <div id="ringingTime" class="ringing-time">06:00</div>
+      <h2 id="ringingLabel" class="ringing-label">Bangun Pagi!</h2>
+      <p id="ringingQuote" class="ringing-quote">"Ayo bangun sekarang!"</p>
+
+      <div class="ringing-actions">
+        <button id="snoozeBtn" class="btn btn-secondary btn-lg">Snooze (5 Menit)</button>
+        <button id="dismissBtn" class="btn btn-danger btn-lg">Matikan Alarm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
