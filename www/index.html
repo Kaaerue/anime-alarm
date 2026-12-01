@@ -19,8 +19,8 @@
           <option value="cyber">Tema: Cyber Night</option>
           <option value="violet">Tema: Midnight Violet</option>
         </select>
-        <button id="unlockAudioBtn" class="btn btn-secondary" title="Klik sekali agar aplikasi mengizinkan suara otomatis">
-          Aktifkan Suara
+        <button id="unlockAudioBtn" class="btn btn-secondary" title="Klik sekali agar suara tes aktif">
+          Tes / Izin Alarm
         </button>
       </div>
     </header>
@@ -29,7 +29,7 @@
       <div id="liveClock" class="live-clock">00:00:00</div>
       <div id="liveDate" class="live-date">Memuat tanggal...</div>
       <div id="audioStatus" class="audio-status warning">
-        Klik "Aktifkan Suara" sekali setelah membuka aplikasi agar alarm berbunyi otomatis.
+        Memeriksa mode alarm...
       </div>
     </section>
 
@@ -92,7 +92,7 @@
         <div class="form-group">
           <label for="audioFile">File Audio Alarm (MP3 / WAV / OGG - Opsional)</label>
           <input type="file" id="audioFile" accept="audio/*" />
-          <small id="currentAudioName" class="file-hint">Default: Nada dering melodi bawaan</small>
+          <small id="currentAudioName" class="file-hint">Default: Nada dering alarm bawaan</small>
         </div>
 
         <div class="form-group">
@@ -109,7 +109,7 @@
     </div>
   </div>
 
-  <!-- Layar Penuh Saat Alarm Berbunyi -->
+  <!-- Layar Penuh Fallback Web (saat dibuka di browser biasa) -->
   <div id="ringingOverlay" class="ringing-overlay hidden">
     <div class="ringing-card">
       <div class="avatar-ring">

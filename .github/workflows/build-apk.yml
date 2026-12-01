@@ -27,9 +27,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Generate Android project & sync web assets
+      - name: Generate Android project & inject native AlarmManager
         run: |
           npx cap add android
+          node scripts/setup-native.js
           npx cap sync android
 
       - name: Build Debug APK
@@ -41,5 +42,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Anime-Alarm-Debug-APK
+          name: Anime-Alarm-Native-Debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk

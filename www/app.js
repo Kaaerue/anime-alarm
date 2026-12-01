@@ -16,6 +16,13 @@ const DEFAULT_AVATAR =
     </svg>`
   );
 
+// Deteksi bridge native Capacitor Android
+function getNativeAlarmPlugin() {
+  return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AnimeAlarm
+    ? window.Capacitor.Plugins.AnimeAlarm
+    : null;
+}
+
 let alarms = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let activeRingingAlarm = null;
 let activeAudioElement = null;
@@ -60,6 +67,15 @@ async function deleteMediaBlob(key) {
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).delete(key);
     tx.oncomplete = () => resolve();
+  });
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
   });
 }
 
@@ -120,6 +136,46 @@ function saveAlarms() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
 }
 
+async function syncWithNativeState() {
+  const nativePlugin = getNativeAlarmPlugin();
+  if (!nativePlugin) {
+    const statusEl = document.getElementById("audioStatus");
+    statusEl.textContent = "Mode Browser: Klik 'Tes / Izin Alarm' sekali agar audio browser aktif.";
+    statusEl.className = "audio-status warning";
+    return;
+  }
+
+  try {
+    const res = await nativePlugin.syncState();
+    const statusEl = document.getElementById("audioStatus");
+    if (res && res.canExact) {
+      statusEl.textContent = "AlarmManager Native Aktif — Alarm tetap berbunyi meski aplikasi ditutup!";
+      statusEl.className = "audio-status ready";
+    } else {
+      statusEl.textContent = "Izin Exact Alarm belum aktif. Klik tombol 'Tes / Izin Alarm' di atas.";
+      statusEl.className = "audio-status warning";
+    }
+
+    if (res && Array.isArray(res.alarms)) {
+      const stateMap = new Map(res.alarms.map((item) => [item.id, item.enabled]));
+      let changed = false;
+      alarms = alarms.map((a) => {
+        if (stateMap.has(a.id) && a.enabled !== stateMap.get(a.id)) {
+          changed = true;
+          return { ...a, enabled: stateMap.get(a.id) };
+        }
+        return a;
+      });
+      if (changed) {
+        saveAlarms();
+        renderAlarms();
+      }
+    }
+  } catch (err) {
+    console.warn("Sinkronisasi native gagal:", err);
+  }
+}
+
 async function renderAlarms() {
   const listEl = document.getElementById("alarmList");
   listEl.innerHTML = "";
@@ -153,7 +209,7 @@ async function renderAlarms() {
           <div class="alarm-meta">${alarm.label} • <strong>${alarm.charName}</strong></div>
           <div class="alarm-badges">
             <span class="badge">${repeatText}</span>
-            <span class="badge">${alarm.audioName || "Melodi Bawaan"}</span>
+            <span class="badge">${alarm.audioName || "Alarm Bawaan"}</span>
           </div>
         </div>
       </div>
@@ -184,7 +240,7 @@ function openModal(alarm = null) {
     document.getElementById("alarmLabel").value = alarm.label;
     document.getElementById("charName").value = alarm.charName;
     document.getElementById("charQuote").value = alarm.charQuote;
-    document.getElementById("currentAudioName").textContent = `Tersimpan: ${alarm.audioName || "Melodi Bawaan"}`;
+    document.getElementById("currentAudioName").textContent = `Tersimpan: ${alarm.audioName || "Alarm Bawaan"}`;
     document.getElementById("currentImageName").textContent = `Tersimpan: ${alarm.imageName || "Avatar Bawaan"}`;
     (alarm.days || []).forEach((d) => {
       const cb = document.querySelector(`#daysPicker input[value="${d}"]`);
@@ -193,7 +249,7 @@ function openModal(alarm = null) {
   } else {
     document.getElementById("modalTitle").textContent = "Tambah Alarm Baru";
     document.getElementById("alarmId").value = "";
-    document.getElementById("currentAudioName").textContent = "Default: Nada dering melodi bawaan";
+    document.getElementById("currentAudioName").textContent = "Default: Nada dering alarm bawaan";
     document.getElementById("currentImageName").textContent = "Default: Avatar ikon bawaan";
   }
   modal.classList.remove("hidden");
@@ -237,11 +293,16 @@ form.addEventListener("submit", async (e) => {
 
   const prevAlarm = alarms.find((a) => a.id === id);
 
+  let audioBase64 = null;
+  let imageBase64 = null;
+
   if (audioFile) {
     await saveMediaBlob(`audio_${id}`, audioFile);
+    audioBase64 = await fileToBase64(audioFile);
   }
   if (imageFile) {
     await saveMediaBlob(`img_${id}`, imageFile);
+    imageBase64 = await fileToBase64(imageFile);
   }
 
   const alarmData = {
@@ -251,7 +312,7 @@ form.addEventListener("submit", async (e) => {
     charName: document.getElementById("charName").value.trim() || "Assistant",
     charQuote: document.getElementById("charQuote").value.trim() || "Waktunya bangun!",
     days: selectedDays,
-    audioName: audioFile ? audioFile.name : prevAlarm?.audioName || "Melodi Bawaan",
+    audioName: audioFile ? audioFile.name : prevAlarm?.audioName || "Alarm Bawaan",
     imageName: imageFile ? imageFile.name : prevAlarm?.imageName || "Avatar Bawaan",
     enabled: true,
   };
@@ -263,8 +324,30 @@ form.addEventListener("submit", async (e) => {
   }
 
   saveAlarms();
+
+  // Daftarkan ke Android AlarmManager Native jika berjalan di APK
+  const nativePlugin = getNativeAlarmPlugin();
+  if (nativePlugin) {
+    try {
+      await nativePlugin.scheduleAlarm({
+        id: alarmData.id,
+        time: alarmData.time,
+        label: alarmData.label,
+        charName: alarmData.charName,
+        charQuote: alarmData.charQuote,
+        days: alarmData.days,
+        enabled: true,
+        audioBase64,
+        imageBase64,
+      });
+    } catch (err) {
+      console.error("Gagal menjadwalkan native alarm:", err);
+    }
+  }
+
   closeModal();
   renderAlarms();
+  syncWithNativeState();
 });
 
 document.getElementById("alarmList").addEventListener("click", async (e) => {
@@ -281,20 +364,62 @@ document.getElementById("alarmList").addEventListener("click", async (e) => {
     await deleteMediaBlob(`audio_${deleteId}`);
     await deleteMediaBlob(`img_${deleteId}`);
     saveAlarms();
+
+    const nativePlugin = getNativeAlarmPlugin();
+    if (nativePlugin) {
+      try {
+        await nativePlugin.deleteAlarm({ id: deleteId });
+      } catch (err) {
+        console.error("Gagal menghapus native alarm:", err);
+      }
+    }
+
     renderAlarms();
   }
 });
 
-document.getElementById("alarmList").addEventListener("change", (e) => {
+document.getElementById("alarmList").addEventListener("change", async (e) => {
   const toggleId = e.target.getAttribute("data-toggle");
   if (toggleId) {
-    alarms = alarms.map((a) => (a.id === toggleId ? { ...a, enabled: e.target.checked } : a));
+    const isEnabled = e.target.checked;
+    let targetAlarm = null;
+
+    alarms = alarms.map((a) => {
+      if (a.id === toggleId) {
+        targetAlarm = { ...a, enabled: isEnabled };
+        return targetAlarm;
+      }
+      return a;
+    });
     saveAlarms();
+
+    const nativePlugin = getNativeAlarmPlugin();
+    if (nativePlugin && targetAlarm) {
+      try {
+        if (isEnabled) {
+          await nativePlugin.scheduleAlarm({
+            id: targetAlarm.id,
+            time: targetAlarm.time,
+            label: targetAlarm.label,
+            charName: targetAlarm.charName,
+            charQuote: targetAlarm.charQuote,
+            days: targetAlarm.days || [],
+            enabled: true,
+          });
+        } else {
+          await nativePlugin.cancelAlarm({ id: toggleId });
+        }
+      } catch (err) {
+        console.error("Gagal toggle native alarm:", err);
+      }
+    }
+
     renderAlarms();
   }
 });
 
-async function triggerAlarm(alarm) {
+// --- Trigger Fallback Browser (hanya jalan jika BUKAN APK Native) ---
+async function triggerWebAlarm(alarm) {
   activeRingingAlarm = alarm;
   const imgBlob = await getMediaBlob(`img_${alarm.id}`);
   document.getElementById("ringingAvatar").src = imgBlob
@@ -360,6 +485,11 @@ function updateClock() {
     year: "numeric",
   });
 
+  // Jika berjalan di APK Native, biarkan Android AlarmManager yang menangani bunyi alarm
+  if (getNativeAlarmPlugin()) {
+    return;
+  }
+
   if (now.getSeconds() === 0) {
     const todayIndex = now.getDay();
     const dateKey = `${now.toDateString()}-${currentTime}`;
@@ -373,7 +503,7 @@ function updateClock() {
 
       if (matchesDay && lastTriggeredStamp !== stamp) {
         lastTriggeredStamp = stamp;
-        triggerAlarm(alarm);
+        triggerWebAlarm(alarm);
         break;
       }
     }
@@ -390,16 +520,30 @@ themeSelect.addEventListener("change", (e) => {
   localStorage.setItem(THEME_KEY, e.target.value);
 });
 
-document.getElementById("unlockAudioBtn").addEventListener("click", () => {
+document.getElementById("unlockAudioBtn").addEventListener("click", async () => {
+  const nativePlugin = getNativeAlarmPlugin();
+  if (nativePlugin) {
+    await nativePlugin.requestExactAlarmPermission();
+    await syncWithNativeState();
+    return;
+  }
+
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
   if (audioCtx.state === "suspended") audioCtx.resume();
   const statusEl = document.getElementById("audioStatus");
-  statusEl.textContent = "Suara aktif! Biarkan aplikasi terbuka agar alarm berbunyi tepat waktu.";
+  statusEl.textContent = "Audio browser aktif! Biarkan tab terbuka agar alarm berbunyi.";
   statusEl.className = "audio-status ready";
 });
 
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    syncWithNativeState();
+  }
+});
+
 renderAlarms();
+syncWithNativeState();
 updateClock();
 setInterval(updateClock, 1000);
